@@ -24,6 +24,7 @@ import android.view.ScaleGestureDetector
 import android.view.SurfaceView
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.ImageButton
 import android.widget.SeekBar
@@ -183,11 +184,58 @@ class PlayerActivity : AppCompatActivity() {
         btnCapture = findViewById(R.id.btn_capture)
         btnLoop = findViewById(R.id.btn_loop)
 
-        ViewCompat.setOnApplyWindowInsetsListener(controls) { v, insets ->
-            val cut = insets.getInsetsIgnoringVisibility(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+        val topBar = findViewById<View>(R.id.top_bar)
+        val bottomBar = findViewById<View>(R.id.bottom_bar)
+        val topBarPadStart = topBar.paddingStart
+        val topBarPadTop = topBar.paddingTop
+        val topBarPadEnd = topBar.paddingEnd
+        val topBarPadBottom = topBar.paddingBottom
+        val bottomBarPadStart = bottomBar.paddingStart
+        val bottomBarPadTop = bottomBar.paddingTop
+        val bottomBarPadEnd = bottomBar.paddingEnd
+        val bottomBarPadBottom = bottomBar.paddingBottom
+        val captureInitialLp = btnCapture.layoutParams as ViewGroup.MarginLayoutParams
+        val captureMarginStart = captureInitialLp.marginStart
+        val captureMarginTop = captureInitialLp.topMargin
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { v, insets ->
+            // Pad the bars internally (rather than the controls container) so their gradient
+            // scrims reach every screen edge without leaving a bright un-scrimmed strip.
+            // Ignore hidden status-bar height so landscape fullscreen does not reserve an
+            // empty band at the top when there is no top cutout.
+            val visibleBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val stableSafe = insets.getInsetsIgnoringVisibility(
+                WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.navigationBars(),
             )
-            v.setPadding(cut.left, cut.top, cut.right, cut.bottom)
+            val left = maxOf(visibleBars.left, stableSafe.left)
+            val top = maxOf(visibleBars.top, stableSafe.top)
+            val right = maxOf(visibleBars.right, stableSafe.right)
+            val bottom = maxOf(visibleBars.bottom, stableSafe.bottom)
+
+            val isRtl = v.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            val startInset = if (isRtl) right else left
+            val endInset = if (isRtl) left else right
+
+            topBar.setPaddingRelative(
+                topBarPadStart + startInset,
+                topBarPadTop + top,
+                topBarPadEnd + endInset,
+                topBarPadBottom,
+            )
+            bottomBar.setPaddingRelative(
+                bottomBarPadStart + startInset,
+                bottomBarPadTop,
+                bottomBarPadEnd + endInset,
+                bottomBarPadBottom + bottom,
+            )
+            val lp = btnCapture.layoutParams as ViewGroup.MarginLayoutParams
+            val newStart = captureMarginStart + startInset
+            val newTop = captureMarginTop + top
+            if (lp.marginStart != newStart || lp.topMargin != newTop) {
+                lp.marginStart = newStart
+                lp.topMargin = newTop
+                btnCapture.layoutParams = lp
+            }
             insets
         }
 
