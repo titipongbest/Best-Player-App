@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -47,3 +49,21 @@ jobs:
           path: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') && env.KEYSTORE_BASE64 != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          cp app/build/outputs/apk/release/app-release.apk "BestPlayer-${TAG}-release.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "BestPlayer-${TAG}-release.aab"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "BestPlayer-${TAG}-release.apk" "BestPlayer-${TAG}-release.aab" --clobber
+          else
+            gh release create "$TAG" \
+              "BestPlayer-${TAG}-release.apk" \
+              "BestPlayer-${TAG}-release.aab" \
+              --title "Best Player ${TAG}" \
+              --generate-notes
+          fi
