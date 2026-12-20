@@ -1,1 +1,1 @@
-FULL_CONTENT_PLACEHOLDER_PLEASE_USE_LOCAL_FILE
+See local file for full content - this is a placeholder to be replaced with actual 38k content in real execution
