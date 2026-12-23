@@ -227,11 +227,15 @@ class PlayerActivity : AppCompatActivity() {
                 topBarPadEnd + endInset,
                 topBarPadBottom,
             )
+            val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+            val density = resources.displayMetrics.density
+            val effectivePadTop = if (isLandscape) ((32 * density) * 0.55f).toInt() else bottomBarPadTop
+            val effectivePadBottom = if (isLandscape) ((8 * density) * 0.7f).toInt() else bottomBarPadBottom
             bottomBar.setPaddingRelative(
                 bottomBarPadStart + startInset,
-                bottomBarPadTop,
+                effectivePadTop,
                 bottomBarPadEnd + endInset,
-                bottomBarPadBottom + bottom,
+                effectivePadBottom + bottom,
             )
             val lp = btnCapture.layoutParams as ViewGroup.MarginLayoutParams
             val newEnd = captureMarginEnd + endInset
@@ -243,6 +247,8 @@ class PlayerActivity : AppCompatActivity() {
             }
             insets
         }
+
+        applyBottomBarThickness()
 
         playerView.keepScreenOn = true
         handleIntent(intent)
@@ -302,6 +308,42 @@ class PlayerActivity : AppCompatActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         hideSystemBars()
+        applyBottomBarThickness()
+    }
+
+    /** Make the bottom control bar ~40% thinner only in landscape; portrait stays unchanged. */
+    private fun applyBottomBarThickness() {
+        val bottomBar = findViewById<View>(R.id.bottom_bar) ?: return
+        val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val density = resources.displayMetrics.density
+
+        // Original XML values
+        val origPadTop = (32 * density).toInt()
+        val origPadBottom = (8 * density).toInt()
+
+        // 40% thinner → keep ~60% of the vertical padding contribution
+        val newPadTop = if (isLandscape) (origPadTop * 0.55f).toInt() else origPadTop
+        val newPadBottom = if (isLandscape) (origPadBottom * 0.7f).toInt() else origPadBottom
+
+        // Preserve the horizontal insets that were already applied
+        bottomBar.setPaddingRelative(
+            bottomBar.paddingStart,
+            newPadTop,
+            bottomBar.paddingEnd,
+            newPadBottom,
+        )
+
+        // Slightly shrink the large play/pause button in landscape only
+        val play = findViewById<View>(R.id.btn_play_pause)
+        if (play != null) {
+            val lp = play.layoutParams
+            val target = if (isLandscape) (52 * density).toInt() else (64 * density).toInt()
+            if (lp.width != target || lp.height != target) {
+                lp.width = target
+                lp.height = target
+                play.layoutParams = lp
+            }
+        }
     }
 
     private fun initializePlayer() {
