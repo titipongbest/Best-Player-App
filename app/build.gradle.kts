@@ -11,8 +11,8 @@ android {
         applicationId = "com.best.player"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.2.4"
+        versionCode = 8
+        versionName = "1.2.5"
     }
 
     // Release signing comes from environment variables (set by CI from GitHub Secrets).
