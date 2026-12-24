@@ -169,9 +169,9 @@ class PlayerActivity : AppCompatActivity() {
             }
         }
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        settings = PlayerSettings(this)
         hideSystemBars()
 
-        settings = PlayerSettings(this)
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         touchSlop = ViewConfiguration.get(this).scaledTouchSlop
 
@@ -565,7 +565,13 @@ class PlayerActivity : AppCompatActivity() {
     private fun hideSystemBars() {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller.hide(WindowInsetsCompat.Type.systemBars())
+        if (settings.showNavigationBar) {
+            controller.hide(WindowInsetsCompat.Type.statusBars())
+            controller.show(WindowInsetsCompat.Type.navigationBars())
+            controller.isAppearanceLightNavigationBars = false
+        } else {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+        }
     }
 
     // ---------------------------------------------------------------- realtime scrub
